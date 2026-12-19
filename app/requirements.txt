@@ -1,0 +1,5 @@
+Django>=6.0,<7.0
+psycopg[binary]>=3.3
+python-dotenv>=1.2
+pytest>=9.0
+pytest-django>=4.14

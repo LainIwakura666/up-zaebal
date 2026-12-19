@@ -1,0 +1,102 @@
+{% extends "fleet/base.html" %}
+
+{% block title %}Симулятор IoT-телеметрии — ScootFleet{% endblock %}
+
+{% block content %}
+<div class="alert alert-warning border-warning d-flex align-items-start gap-2 mb-4">
+    <span class="badge bg-warning text-dark mt-1">IoT-ЗАГЛУШКА</span>
+    <div>
+        <strong>Симулятор телеметрии электросамокатов (заглушка датчиков GPS/BMS).</strong><br>
+        Позволяет вручную изменить заряд АКБ и добавить пробег для демонстрации автоматического срабатывания порога ТО
+        (<code>АКБ &lt; 20%</code> или <code>пробег с ТО &ge; интервала ТО</code>).
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card sf-card">
+            <div class="card-header bg-white fw-bold">Отправить пакет телеметрии</div>
+            <div class="card-body">
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+                {% endif %}
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="{{ form.scooter.id_for_label }}" class="form-label">{{ form.scooter.label }}</label>
+                        {{ form.scooter }}
+                    </div>
+                    <div class="mb-3">
+                        <label for="{{ form.battery_pct.id_for_label }}" class="form-label">{{ form.battery_pct.label }}</label>
+                        {{ form.battery_pct }}
+                        <div class="form-text">При значении &lt; 20% срабатывает триггер постановки на ТО.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="{{ form.add_km.id_for_label }}" class="form-label">{{ form.add_km.label }}</label>
+                        {{ form.add_km }}
+                        <div class="form-text">При достижении 500 км с последнего ТО срабатывает плановое ТО.</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Отправить пакет телеметрии</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card sf-card mt-4">
+            <div class="card-header bg-white fw-bold">Последние IoT-алерты (TG_MOCK)</div>
+            <ul class="list-group list-group-flush small">
+                {% for log in iot_logs %}
+                    <li class="list-group-item">
+                        <div class="text-muted">{{ log.created_at|date:"d.m.Y H:i" }}</div>
+                        <div>{{ log.message }}</div>
+                    </li>
+                {% empty %}
+                    <li class="list-group-item text-muted">IoT-алерты ещё не формировались.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card sf-card">
+            <div class="card-header bg-white fw-bold">Текущая телеметрия парка</div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Код</th>
+                            <th>Модель</th>
+                            <th>Статус</th>
+                            <th>АКБ</th>
+                            <th>Пробег до ТО</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for scooter in scooters %}
+                        <tr>
+                            <td><span class="badge bg-dark font-monospace">{{ scooter.inventory_code }}</span></td>
+                            <td class="small">
+                                <div>{{ scooter.model_name }}</div>
+                                <div class="text-muted">{{ scooter.hub.name }}</div>
+                            </td>
+                            <td><span class="badge {{ scooter.status_badge_class }}">{{ scooter.get_status_display }}</span></td>
+                            <td style="min-width: 110px;">
+                                <div class="small fw-semibold">{{ scooter.battery_pct }}%</div>
+                                <div class="progress" style="height: 6px;">
+                                    <div class="progress-bar {{ scooter.battery_badge_class }}" style="width: {{ scooter.battery_pct }}%;"></div>
+                                </div>
+                            </td>
+                            <td class="small">
+                                <strong>{{ scooter.km_since_service }}</strong> / {{ scooter.service_interval_km }} км
+                                {% if scooter.needs_service %}
+                                    <span class="badge bg-danger ms-1">Порог!</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

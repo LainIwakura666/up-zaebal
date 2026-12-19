@@ -1,0 +1,101 @@
+{
+  "tests": 15,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "passed": 15,
+  "time_sec": 61.943,
+  "timestamp": "2026-12-19T20:08:19.678298+03:00",
+  "cases": [
+    {
+      "classname": "fleet.tests.test_e2e_flow",
+      "name": "test_seed_demo_is_idempotent",
+      "time_sec": 4.366,
+      "status": "passed"
+    },
+    {
+      "classname": "fleet.tests.test_e2e_flow",
+      "name": "test_full_e2e_courier_dispatcher_mechanic_flow",
+      "time_sec": 4.833,
+      "status": "passed"
+    },
+    {
+      "classname": "fleet.tests.test_e2e_flow",
+      "name": "test_password_login_prefilled_rent_date_and_telemetry_http",
+      "time_sec": 7.351,
+      "status": "passed"
+    },
+    {
+      "classname": "fleet.tests.test_pricing",
+      "name": "test_calculate_quote_single_and_multi_unit_tariffs",
+      "time_sec": 0.004,
+      "status": "passed"
+    },
+    {
+      "classname": "fleet.tests.test_pricing",
+      "name": "test_calculate_quote_rejects_invalid_units[0]",
+      "time_sec": 0.005,
+      "status": "passed"
+    },
+    {
+      "classname": "fleet.tests.test_pricing",
+      "name": "test_calculate_quote_rejects_invalid_units[-1]",
+      "time_sec": 0.004,
+      "status": "passed"
+    },
+    {
+      "classname": "fleet.tests.test_pricing",
+      "name": "test_calculate_quote_rejects_invalid_units[invalid]",
+      "time_sec": 0.003,
+      "status": "passed"
+    },
+    {
+      "classname": "fleet.tests.test_pricing",
+      "name": "test_overdue_fee_math_on_return",
+      "time_sec": 5.951,
+      "status": "passed"
+    },
+    {
+      "classname": "fleet.tests.test_pricing",
+      "name": "test_on_time_and_early_return_has_zero_overdue",
+      "time_sec": 5.402,
+      "status": "passed"
+    },
+    {
+      "classname": "fleet.tests.test_status_machine",
+      "name": "test_pdn_consent_required_before_creating_order",
+      "time_sec": 5.309,
+      "status": "passed"
+    },
+    {
+      "classname": "fleet.tests.test_status_machine",
+      "name": "test_double_booking_is_prevented",
+      "time_sec": 6.139,
+      "status": "passed"
+    },
+    {
+      "classname": "fleet.tests.test_status_machine",
+      "name": "test_issue_return_and_maintenance_triggers",
+      "time_sec": 5.621,
+      "status": "passed"
+    },
+    {
+      "classname": "fleet.tests.test_status_machine",
+      "name": "test_cancel_reserved_order_returns_scooter_to_available",
+      "time_sec": 5.674,
+      "status": "passed"
+    },
+    {
+      "classname": "fleet.tests.test_status_machine",
+      "name": "test_maintenance_ticket_lifecycle_resets_service_km",
+      "time_sec": 5.564,
+      "status": "passed"
+    },
+    {
+      "classname": "fleet.tests.test_status_machine",
+      "name": "test_telemetry_simulator_triggers_maintenance_threshold",
+      "time_sec": 5.559,
+      "status": "passed"
+    }
+  ]
+}

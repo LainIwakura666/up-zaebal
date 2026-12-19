@@ -1,0 +1,217 @@
+{% extends "fleet/base.html" %}
+
+{% block title %}Оформление аренды {{ scooter.inventory_code }} — ScootFleet{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{% url 'fleet:catalog' %}" class="btn btn-outline-secondary btn-sm">&larr; Назад в каталог</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card sf-card">
+            <div class="card-header bg-white fw-bold">Выбранный самокат</div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="badge bg-dark font-monospace fs-6">{{ scooter.inventory_code }}</span>
+                    <span class="badge {{ scooter.status_badge_class }}">{{ scooter.get_status_display }}</span>
+                </div>
+                <h1 class="h5 fw-bold mb-1">{{ scooter.model_name }}</h1>
+                <p class="small text-muted mb-3">{{ scooter.hub.name }} · {{ scooter.hub.address }}</p>
+                <ul class="list-group list-group-flush small">
+                    <li class="list-group-item px-0 d-flex justify-content-between">
+                        <span>Заряд АКБ</span>
+                        <strong>{{ scooter.battery_pct }}%</strong>
+                    </li>
+                    <li class="list-group-item px-0 d-flex justify-content-between">
+                        <span>Остаток до ТО</span>
+                        <strong>{{ scooter.km_until_service }} км (пробег {{ scooter.km_since_service }}/{{ scooter.service_interval_km }})</strong>
+                    </li>
+                    <li class="list-group-item px-0 d-flex justify-content-between">
+                        <span>Общий пробег</span>
+                        <strong>{{ scooter.mileage_km }} км</strong>
+                    </li>
+                </ul>
+
+                {% if scooter.status != 'available' %}
+                    <div class="alert alert-warning mt-3 mb-0 small">
+                        Внимание: этот самокат сейчас в статусе «{{ scooter.get_status_display }}» и не может быть забронирован повторно.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card sf-card">
+            <div class="card-header bg-white fw-bold">Пошаговое оформление аренды</div>
+            <div class="card-body">
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {% for err in form.non_field_errors %}
+                            <div>{{ err }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    <div class="mb-4">
+                        <h2 class="h6 fw-bold text-primary mb-2">Шаг 1. Выбор тарифа и срока</h2>
+                        <div class="row g-3">
+                            <div class="col-md-5">
+                                <label for="{{ form.tariff.id_for_label }}" class="form-label">{{ form.tariff.label }}</label>
+                                {{ form.tariff }}
+                                {% for err in form.tariff.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                            </div>
+                            <div class="col-md-3">
+                                <label for="{{ form.units.id_for_label }}" class="form-label">{{ form.units.label }}</label>
+                                {{ form.units }}
+                                {% for err in form.units.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                            </div>
+                            <div class="col-md-4">
+                                <label for="{{ form.start_date.id_for_label }}" class="form-label">{{ form.start_date.label }}</label>
+                                {{ form.start_date }}
+                                {% for err in form.start_date.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <h2 class="h6 fw-bold text-primary mb-2">Шаг 2. Дополнительные опции</h2>
+                        <div class="row g-2">
+                            {% for addon in addons %}
+                                <div class="col-md-6">
+                                    <label class="border rounded p-2 d-flex justify-content-between align-items-start gap-2 bg-light cursor-pointer w-100">
+                                        <span class="form-check m-0">
+                                            <input type="checkbox"
+                                                   name="addons"
+                                                   value="{{ addon.id }}"
+                                                   class="form-check-input rent-addon-cb"
+                                                   {% if addon.id|stringformat:'s' in form.addons.value|default:'' %}checked{% endif %}>
+                                            <span class="form-check-label fw-semibold">{{ addon.name }}</span>
+                                            <span class="d-block small text-muted">{{ addon.description }}</span>
+                                        </span>
+                                        <span class="badge bg-white text-dark border">+{{ addon.price }} ₽</span>
+                                    </label>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <h2 class="h6 fw-bold text-primary mb-2">Шаг 3. Расчёт стоимости</h2>
+                        <div class="p-3 bg-light rounded border">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>Тариф (<span id="rent-duration-days">1 дн.</span>):</span>
+                                <strong id="rent-base-total">—</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>Доп. опции:</span>
+                                <strong id="rent-addons-total">—</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>Итого за аренду:</span>
+                                <strong id="rent-service-total">—</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2 text-muted small">
+                                <span>Возвратный залог (размораживается при возврате):</span>
+                                <span id="rent-deposit-total">—</span>
+                            </div>
+                            <div class="d-flex justify-content-between pt-2 border-top fs-5">
+                                <span class="fw-bold">Итого к оплате (заглушка):</span>
+                                <strong class="text-primary" id="rent-grand-total">—</strong>
+                            </div>
+                            <div class="small text-muted mt-1">
+                                Штраф при просрочке возврата: <span id="rent-overdue-rate">—</span> / день.
+                                Точная сумма повторно рассчитывается на сервере при оформлении.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <h2 class="h6 fw-bold text-primary mb-2">Шаг 4. Согласие 152-ФЗ и оплата-заглушка</h2>
+                        <div class="form-check mb-2">
+                            {{ form.pdn_consent_accepted }}
+                            <label class="form-check-label" for="{{ form.pdn_consent_accepted.id_for_label }}">
+                                {{ form.pdn_consent_accepted.label }}
+                            </label>
+                            <div class="form-text">
+                                Персональные данные (ФИО, телефон, ID курьера) используются исключительно для оформления договора аренды и уведомлений о сроке возврата.
+                            </div>
+                            {% for err in form.pdn_consent_accepted.errors %}
+                                <div class="text-danger small fw-semibold mt-1">{{ err }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="form-check">
+                            {{ form.payment_confirmed }}
+                            <label class="form-check-label" for="{{ form.payment_confirmed.id_for_label }}">
+                                {{ form.payment_confirmed.label }}
+                            </label>
+                            {% for err in form.payment_confirmed.errors %}
+                                <div class="text-danger small fw-semibold mt-1">{{ err }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg w-100">
+                        Подтвердить бронь и оплатить (заглушка)
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const tariffs = {{ tariffs_json|safe }};
+    const addons = {{ addons_json|safe }};
+    const tariffEl = document.getElementById('id_tariff');
+    const unitsEl = document.getElementById('id_units');
+    const addonEls = document.querySelectorAll('.rent-addon-cb');
+
+    const durationEl = document.getElementById('rent-duration-days');
+    const baseEl = document.getElementById('rent-base-total');
+    const addonsEl = document.getElementById('rent-addons-total');
+    const serviceEl = document.getElementById('rent-service-total');
+    const depositEl = document.getElementById('rent-deposit-total');
+    const grandEl = document.getElementById('rent-grand-total');
+    const overdueEl = document.getElementById('rent-overdue-rate');
+
+    function updateRentQuote() {
+        const tariff = tariffs[tariffEl.value];
+        if (!tariff) return;
+        const units = Math.max(1, parseInt(unitsEl.value || '1', 10));
+        const base = tariff.base_price * units;
+        let addonsSum = 0;
+        addonEls.forEach(cb => {
+            if (cb.checked && addons[cb.value]) {
+                addonsSum += addons[cb.value].price;
+            }
+        });
+        const serviceTotal = base + addonsSum;
+        const grand = serviceTotal + tariff.deposit_amount;
+
+        durationEl.textContent = (tariff.duration_days * units) + ' дн.';
+        baseEl.textContent = base.toFixed(2) + ' ₽';
+        addonsEl.textContent = addonsSum.toFixed(2) + ' ₽';
+        serviceEl.textContent = serviceTotal.toFixed(2) + ' ₽';
+        depositEl.textContent = tariff.deposit_amount.toFixed(2) + ' ₽';
+        grandEl.textContent = grand.toFixed(2) + ' ₽';
+        overdueEl.textContent = tariff.overdue_daily_fee.toFixed(2) + ' ₽';
+    }
+
+    if (tariffEl && unitsEl) {
+        tariffEl.addEventListener('change', updateRentQuote);
+        unitsEl.addEventListener('input', updateRentQuote);
+        addonEls.forEach(cb => cb.addEventListener('change', updateRentQuote));
+        updateRentQuote();
+    }
+})();
+</script>
+{% endblock %}

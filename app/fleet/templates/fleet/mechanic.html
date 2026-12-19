@@ -1,0 +1,136 @@
+{% extends "fleet/base.html" %}
+
+{% block title %}Кабинет механика — ScootFleet{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Кабинет механика сервиса</h1>
+        <p class="text-muted mb-0">Очередь заявок на ремонт и ТО, сброс межсервисного пробега и возврат самокатов в строй.</p>
+    </div>
+    <a href="{% url 'fleet:telemetry_sim' %}" class="btn btn-outline-primary btn-sm">Симулятор IoT-телеметрии</a>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="card sf-card">
+            <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+                <span>Открытые заявки на ТО и ремонт</span>
+                <span class="badge bg-danger">{{ open_tickets|length }}</span>
+            </div>
+            <div class="card-body">
+                {% for ticket in open_tickets %}
+                    <div class="border rounded p-3 mb-3 {% if ticket.status == 'new' %}bg-danger bg-opacity-10 border-danger-subtle{% else %}bg-light{% endif %}">
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                            <div>
+                                <span class="badge bg-dark font-monospace">{{ ticket.scooter.inventory_code }}</span>
+                                <strong class="ms-1">{{ ticket.scooter.model_name }}</strong>
+                                <span class="text-muted small ms-1">({{ ticket.scooter.hub.name }})</span>
+                                <div class="small text-muted mt-1">
+                                    Тикет #{{ ticket.id }} · Тип: <strong>{{ ticket.get_issue_type_display }}</strong> ·
+                                    Инициатор: {{ ticket.reporter.username }}
+                                    {% if ticket.mechanic %} · Механик: <strong>{{ ticket.mechanic.username }}</strong>{% endif %}
+                                </div>
+                            </div>
+                            <span class="badge {{ ticket.status_badge_class }}">{{ ticket.get_status_display }}</span>
+                        </div>
+
+                        <p class="mb-2 small">{{ ticket.description }}</p>
+
+                        <div class="small text-muted mb-3">
+                            Текущие показатели самоката: АКБ <strong>{{ ticket.scooter.battery_pct }}%</strong>,
+                            пробег с ТО <strong>{{ ticket.scooter.km_since_service }} / {{ ticket.scooter.service_interval_km }} км</strong>.
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2 align-items-start">
+                            {% if ticket.status == 'new' %}
+                                <form method="post" action="{% url 'fleet:mechanic_take_ticket' ticket.id %}" class="m-0">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-warning btn-sm fw-semibold">Взять в работу</button>
+                                </form>
+                            {% endif %}
+
+                            <form method="post" action="{% url 'fleet:mechanic_complete_ticket' ticket.id %}" class="flex-grow-1 border rounded p-2 bg-white">
+                                {% csrf_token %}
+                                <div class="row g-2 align-items-end">
+                                    <div class="col-md-3">
+                                        <label class="form-label small mb-1">Заряд АКБ (%)</label>
+                                        <input type="number" name="battery_pct" value="100" min="0" max="100" class="form-control form-control-sm">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small mb-1">Акт выполненных работ</label>
+                                        <input type="text" name="resolution_notes" class="form-control form-control-sm"
+                                               placeholder="Узел отремонтирован, ТО выполнено" value="ТО выполнено, АКБ заряжен.">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <button type="submit" class="btn btn-success btn-sm w-100">Завершить ТО</button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="text-center text-muted py-4">
+                        Открытых заявок на ремонт нет — все самокаты обслужены.
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card sf-card">
+            <div class="card-header bg-white fw-bold">Самокаты в статусе «На ТО»</div>
+            <ul class="list-group list-group-flush small">
+                {% for scooter in maintenance_scooters %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="badge bg-dark font-monospace">{{ scooter.inventory_code }}</span>
+                            <div class="fw-semibold">{{ scooter.model_name }}</div>
+                            <div class="text-muted">{{ scooter.hub.name }}</div>
+                        </div>
+                        <div class="text-end">
+                            <div>АКБ: <strong>{{ scooter.battery_pct }}%</strong></div>
+                            <div class="text-muted">{{ scooter.km_since_service }}/{{ scooter.service_interval_km }} км</div>
+                        </div>
+                    </li>
+                {% empty %}
+                    <li class="list-group-item text-muted">На ТО сейчас нет самокатов.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+
+<div class="card sf-card">
+    <div class="card-header bg-white fw-bold">Закрытые заявки ТО (архив)</div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Самокат</th>
+                    <th>Тип</th>
+                    <th>Механик</th>
+                    <th>Акт работ</th>
+                    <th>Закрыта</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ticket in done_tickets %}
+                <tr>
+                    <td>#{{ ticket.id }}</td>
+                    <td><span class="font-monospace fw-semibold">{{ ticket.scooter.inventory_code }}</span></td>
+                    <td class="small">{{ ticket.get_issue_type_display }}</td>
+                    <td class="small">{{ ticket.mechanic.username|default:"—" }}</td>
+                    <td class="small">{{ ticket.resolution_notes }}</td>
+                    <td class="small">{{ ticket.closed_at|date:"d.m.Y H:i"|default:"—" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-muted text-center py-3">Архив пуст.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,126 @@
+{% extends "fleet/base.html" %}
+
+{% block title %}Аналитика парка — ScootFleet{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Аналитика загрузки и выручки парка</h1>
+        <p class="text-muted mb-0">Операционная сводка по данным PostgreSQL / SQLite в реальном времени.</p>
+    </div>
+    <span class="badge bg-secondary">Каркас Итерации 4</span>
+</div>
+
+<div class="alert alert-info border-info mb-4">
+    <strong>[TODO для команды: добавить графики загрузки и выгрузку CSV под требования преподавателя]</strong>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card sf-card p-3">
+            <div class="small text-muted">Всего самокатов</div>
+            <div class="sf-kpi-value">{{ total_scooters }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card sf-card p-3">
+            <div class="small text-muted">Заказов (без отмен)</div>
+            <div class="sf-kpi-value text-primary">{{ revenue_agg.orders_count|default:0 }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card sf-card p-3">
+            <div class="small text-muted">Выручка аренды</div>
+            <div class="sf-kpi-value text-success">{{ revenue_agg.total_revenue|default:"0.00" }} ₽</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card sf-card p-3">
+            <div class="small text-muted">Штрафы за просрочку</div>
+            <div class="sf-kpi-value text-danger">{{ revenue_agg.total_overdue|default:"0.00" }} ₽</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="card sf-card h-100">
+            <div class="card-header bg-white fw-bold">Статусы электросамокатов</div>
+            <ul class="list-group list-group-flush">
+                {% for row in status_breakdown %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>{{ row.label }}</span>
+                        <span class="badge bg-dark rounded-pill">{{ row.count }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card sf-card h-100">
+            <div class="card-header bg-white fw-bold">Статусы заказов аренды</div>
+            <ul class="list-group list-group-flush">
+                {% for row in order_status_breakdown %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>{{ row.label }}</span>
+                        <span class="badge bg-primary rounded-pill">{{ row.count }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card sf-card h-100">
+            <div class="card-header bg-white fw-bold">Очередь техобслуживания</div>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span>Новые заявки</span>
+                    <span class="badge bg-danger rounded-pill">{{ ticket_stats.new }}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span>В работе у механика</span>
+                    <span class="badge bg-warning text-dark rounded-pill">{{ ticket_stats.in_progress }}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span>Закрыто (выполнено)</span>
+                    <span class="badge bg-success rounded-pill">{{ ticket_stats.done }}</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<div class="card sf-card">
+    <div class="card-header bg-white fw-bold">Распределение парка по хабам</div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Хаб</th>
+                    <th>Адрес</th>
+                    <th>Вместимость</th>
+                    <th>Всего</th>
+                    <th>Доступны</th>
+                    <th>В аренде</th>
+                    <th>На ТО</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for hub in hub_stats %}
+                <tr>
+                    <td class="fw-semibold">{{ hub.name }}</td>
+                    <td class="small text-muted">{{ hub.address }}</td>
+                    <td>{{ hub.capacity_slots }}</td>
+                    <td><strong>{{ hub.total_scooters }}</strong></td>
+                    <td class="text-success fw-semibold">{{ hub.available_scooters }}</td>
+                    <td class="text-primary">{{ hub.rented_scooters }}</td>
+                    <td class="text-danger">{{ hub.maintenance_scooters }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

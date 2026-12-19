@@ -1,0 +1,19 @@
+# Python & local deps
+.pylibs/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Django / Local DB / Env
+.env
+*.sqlite3
+app/db.sqlite3
+app/staticfiles/
+app/media/
+
+# Logs & OS
+*.log
+.DS_Store

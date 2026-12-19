@@ -1,0 +1,56 @@
+:root {
+    --sf-primary: #0d6efd;
+    --sf-surface: #f5f7fb;
+    --sf-card-border: #e3e8f0;
+}
+
+body {
+    background-color: var(--sf-surface);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+main {
+    flex: 1 0 auto;
+}
+
+.sf-demo-bar {
+    background: linear-gradient(90deg, #eef4ff 0%, #f8f9fa 100%);
+    border-bottom: 1px solid var(--sf-card-border);
+}
+
+.sf-hero {
+    background: linear-gradient(135deg, #0b2545 0%, #134074 60%, #1d63b8 100%);
+    color: #ffffff;
+    border-radius: 1rem;
+}
+
+.sf-card {
+    border: 1px solid var(--sf-card-border);
+    border-radius: 0.75rem;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.sf-kpi-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.sf-receipt {
+    background-color: #fbfcfe;
+    border: 1px dashed #b8c4d4;
+    border-radius: 0.5rem;
+    font-size: 0.92rem;
+}
+
+.sf-stub-badge {
+    font-size: 0.75rem;
+    letter-spacing: 0.02em;
+}
+
+.table td,
+.table th {
+    vertical-align: middle;
+}

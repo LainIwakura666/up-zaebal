@@ -1,0 +1,201 @@
+{% extends "fleet/base.html" %}
+
+{% block title %}Каталог электросамокатов — ScootFleet{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Каталог электросамокатов</h1>
+        <p class="text-muted mb-0">Выберите подходящий самокат по хабу, уровню заряда АКБ и остатку пробега до ТО.</p>
+    </div>
+    <span class="badge bg-secondary fs-6">Найдено: {{ scooters|length }}</span>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="card sf-card h-100">
+            <div class="card-header bg-white fw-bold">Фильтры парка</div>
+            <div class="card-body">
+                <form method="get" class="row g-3 align-items-end">
+                    <div class="col-md-4">
+                        <label for="filter-hub" class="form-label small fw-semibold">Хаб выдачи</label>
+                        <select name="hub" id="filter-hub" class="form-select">
+                            <option value="">Все хабы</option>
+                            {% for hub in hubs %}
+                                <option value="{{ hub.id }}" {% if selected_hub == hub.id|stringformat:'s' %}selected{% endif %}>
+                                    {{ hub.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="filter-battery" class="form-label small fw-semibold">Мин. заряд АКБ (%)</label>
+                        <input type="number" name="min_battery" id="filter-battery" min="0" max="100"
+                               value="{{ selected_min_battery }}" placeholder="Например, 50" class="form-control">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="filter-status" class="form-label small fw-semibold">Статус</label>
+                        <select name="status" id="filter-status" class="form-select">
+                            <option value="">Все статусы</option>
+                            {% for code, label in status_choices %}
+                                <option value="{{ code }}" {% if selected_status == code %}selected{% endif %}>
+                                    {{ label }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Применить фильтры</button>
+                        <a href="{% url 'fleet:catalog' %}" class="btn btn-outline-secondary">Сбросить</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card sf-card h-100 border-primary-subtle">
+            <div class="card-header bg-primary bg-opacity-10 fw-bold text-primary">
+                Калькулятор стоимости аренды (предпросмотр)
+            </div>
+            <div class="card-body small">
+                <div class="row g-2 mb-2">
+                    <div class="col-8">
+                        <label for="calc-tariff" class="form-label mb-1">Тариф</label>
+                        <select id="calc-tariff" class="form-select form-select-sm">
+                            {% for t in tariffs %}
+                                <option value="{{ t.id }}">{{ t.name }} ({{ t.base_price }} ₽)</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-4">
+                        <label for="calc-units" class="form-label mb-1">Периодов</label>
+                        <input type="number" id="calc-units" class="form-control form-control-sm" value="1" min="1" max="30">
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <div class="fw-semibold mb-1">Опции:</div>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for addon in addons %}
+                            <label class="form-check form-check-inline m-0">
+                                <input type="checkbox" class="form-check-input calc-addon" value="{{ addon.id }}">
+                                <span class="form-check-label">{{ addon.name }} (+{{ addon.price|floatformat:0 }} ₽)</span>
+                            </label>
+                        {% endfor %}
+                    </div>
+                </div>
+                <hr class="my-2">
+                <div class="d-flex justify-content-between">
+                    <span>Аренда + опции:</span>
+                    <strong id="calc-rental-total">—</strong>
+                </div>
+                <div class="d-flex justify-content-between text-muted">
+                    <span>Возвратный залог:</span>
+                    <span id="calc-deposit">—</span>
+                </div>
+                <div class="d-flex justify-content-between mt-1 pt-1 border-top">
+                    <span class="fw-bold">К оплате при брони:</span>
+                    <strong class="text-primary" id="calc-grand-total">—</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    {% for scooter in scooters %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card sf-card h-100">
+                <div class="card-body d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <span class="badge bg-dark font-monospace">{{ scooter.inventory_code }}</span>
+                            <h2 class="h6 fw-bold mt-1 mb-0">{{ scooter.model_name }}</h2>
+                        </div>
+                        <span class="badge {{ scooter.status_badge_class }}">{{ scooter.get_status_display }}</span>
+                    </div>
+
+                    <div class="small text-muted mb-3">{{ scooter.hub.name }} · {{ scooter.hub.address }}</div>
+
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span>Заряд АКБ</span>
+                            <strong class="{% if scooter.battery_pct < 20 %}text-danger{% endif %}">{{ scooter.battery_pct }}%</strong>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar {{ scooter.battery_badge_class }}"
+                                 role="progressbar"
+                                 style="width: {{ scooter.battery_pct }}%;"
+                                 aria-valuenow="{{ scooter.battery_pct }}" aria-valuemin="0" aria-valuemax="100">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="small text-muted mb-3">
+                        <div>Пробег с последнего ТО: <strong>{{ scooter.km_since_service }} / {{ scooter.service_interval_km }} км</strong></div>
+                        <div>Общий пробег: {{ scooter.mileage_km }} км</div>
+                    </div>
+
+                    <div class="mt-auto">
+                        {% if scooter.status == 'available' %}
+                            <a href="{% url 'fleet:rent_scooter' scooter.id %}" class="btn btn-primary w-100">
+                                Арендовать самокат
+                            </a>
+                        {% else %}
+                            <button type="button" class="btn btn-outline-secondary w-100" disabled>
+                                Недоступен ({{ scooter.get_status_display }})
+                            </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info">
+                По заданным фильтрам самокаты не найдены. <a href="{% url 'fleet:catalog' %}">Сбросить фильтры</a>.
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const tariffs = {{ tariffs_json|safe }};
+    const addons = {{ addons_json|safe }};
+    const tariffEl = document.getElementById('calc-tariff');
+    const unitsEl = document.getElementById('calc-units');
+    const addonEls = document.querySelectorAll('.calc-addon');
+    const rentalTotalEl = document.getElementById('calc-rental-total');
+    const depositEl = document.getElementById('calc-deposit');
+    const grandTotalEl = document.getElementById('calc-grand-total');
+
+    function updateCatalogQuote() {
+        const tariff = tariffs[tariffEl.value];
+        if (!tariff) return;
+        const units = Math.max(1, parseInt(unitsEl.value || '1', 10));
+        const base = tariff.base_price * units;
+        let addonsSum = 0;
+        addonEls.forEach(cb => {
+            if (cb.checked && addons[cb.value]) {
+                addonsSum += addons[cb.value].price;
+            }
+        });
+        const total = base + addonsSum;
+        const grand = total + tariff.deposit_amount;
+        rentalTotalEl.textContent = total.toFixed(2) + ' ₽ (' + (tariff.duration_days * units) + ' дн.)';
+        depositEl.textContent = tariff.deposit_amount.toFixed(2) + ' ₽';
+        grandTotalEl.textContent = grand.toFixed(2) + ' ₽';
+    }
+
+    if (tariffEl && unitsEl) {
+        tariffEl.addEventListener('change', updateCatalogQuote);
+        unitsEl.addEventListener('input', updateCatalogQuote);
+        addonEls.forEach(cb => cb.addEventListener('change', updateCatalogQuote));
+        updateCatalogQuote();
+    }
+})();
+</script>
+{% endblock %}

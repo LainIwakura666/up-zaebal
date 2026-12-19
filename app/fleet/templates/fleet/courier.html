@@ -1,0 +1,173 @@
+{% extends "fleet/base.html" %}
+
+{% block title %}Кабинет курьера — ScootFleet{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Кабинет курьера</h1>
+        <p class="text-muted mb-0">
+            {{ user.get_full_name|default:user.username }}
+            {% if user.profile.courier_badge_id %}· Бейдж: <strong>{{ user.profile.courier_badge_id }}</strong>{% endif %}
+            {% if user.profile.phone %}· {{ user.profile.phone }}{% endif %}
+        </p>
+    </div>
+    <a href="{% url 'fleet:catalog' %}" class="btn btn-primary">+ Арендовать ещё самокат</a>
+</div>
+
+<h2 class="h5 fw-bold mb-3">Текущие брони и активные аренды</h2>
+{% if active_orders %}
+    <div class="row g-3 mb-4">
+        {% for order in active_orders %}
+            <div class="col-lg-6">
+                <div class="card sf-card h-100 {% if order.is_overdue %}border-danger{% endif %}">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <span class="badge bg-dark font-monospace">{{ order.scooter.inventory_code }}</span>
+                                <span class="fw-bold ms-1">{{ order.scooter.model_name }}</span>
+                                <div class="small text-muted">Заказ #{{ order.id }} · {{ order.scooter.hub.name }}</div>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge {{ order.status_badge_class }}">{{ order.get_status_display }}</span>
+                                {% if order.is_overdue %}
+                                    <span class="badge bg-danger ms-1">Просрочка {{ order.overdue_days }} дн.</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="small mb-3">
+                            <div>Тариф: <strong>{{ order.tariff.name }}</strong> (×{{ order.units_count }})</div>
+                            <div>Период: <strong>{{ order.start_date|date:"d.m.Y" }}</strong> — <strong>{{ order.planned_end_date|date:"d.m.Y" }}</strong></div>
+                            <div>
+                                Итого за аренду: <strong>{{ order.final_total }} ₽</strong>
+                                <span class="text-muted">(залог {{ order.deposit_amount }} ₽)</span>
+                                · <span class="badge bg-success bg-opacity-10 text-success border border-success-subtle">{{ order.get_payment_mock_status_display }}</span>
+                            </div>
+                            {% if order.addons.all %}
+                                <div>Опции:
+                                    {% for addon in order.addons.all %}
+                                        <span class="badge bg-light text-dark border">{{ addon.name }}</span>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2 mb-2">
+                            <button class="btn btn-outline-secondary btn-sm" type="button"
+                                    data-bs-toggle="collapse" data-bs-target="#receipt-{{ order.id }}">
+                                Чек-заглушка
+                            </button>
+                            <button class="btn btn-outline-danger btn-sm" type="button"
+                                    data-bs-toggle="collapse" data-bs-target="#report-{{ order.id }}">
+                                Сообщить о поломке / ТО
+                            </button>
+                            {% if order.status == 'reserved' %}
+                                <form method="post" action="{% url 'fleet:courier_cancel_order' order.id %}" class="m-0">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-outline-warning btn-sm">Отменить бронь</button>
+                                </form>
+                            {% endif %}
+                        </div>
+
+                        <div class="collapse mt-2" id="receipt-{{ order.id }}">
+                            <div class="sf-receipt p-3">
+                                <div class="fw-bold mb-1">ЭЛЕКТРОННЫЙ ЧЕК (ЗАГЛУШКА) · Заказ #{{ order.id }}</div>
+                                <div>Курьер: {{ user.get_full_name|default:user.username }} ({{ user.username }})</div>
+                                <div>Самокат: {{ order.scooter.inventory_code }} ({{ order.scooter.model_name }})</div>
+                                <div>Согласие ПДн (152-ФЗ): {% if order.pdn_consent_accepted %}Подтверждено{% else %}Нет{% endif %}</div>
+                                <hr class="my-2">
+                                <div class="d-flex justify-content-between"><span>Тариф:</span><span>{{ order.base_total }} ₽</span></div>
+                                <div class="d-flex justify-content-between"><span>Доп. опции:</span><span>{{ order.addons_total }} ₽</span></div>
+                                <div class="d-flex justify-content-between"><span>Просрочка:</span><span>{{ order.overdue_fee }} ₽</span></div>
+                                <div class="d-flex justify-content-between fw-bold"><span>Итого аренда:</span><span>{{ order.final_total }} ₽</span></div>
+                                <div class="d-flex justify-content-between text-muted"><span>Возвратный залог:</span><span>{{ order.deposit_amount }} ₽</span></div>
+                                <div class="d-flex justify-content-between fw-bold border-top mt-1 pt-1">
+                                    <span>Всего с залогом:</span><span>{{ order.total_with_deposit }} ₽</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="collapse mt-2" id="report-{{ order.id }}">
+                            <form method="post" action="{% url 'fleet:courier_report_issue' order.id %}" class="border rounded p-3 bg-light">
+                                {% csrf_token %}
+                                <div class="fw-bold small mb-2">Заявка на ремонт / ТО по самокату {{ order.scooter.inventory_code }}</div>
+                                <div class="mb-2">
+                                    <label class="form-label small mb-1">Тип неисправности</label>
+                                    {{ issue_form.issue_type }}
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label small mb-1">Описание</label>
+                                    {{ issue_form.description }}
+                                </div>
+                                <button type="submit" class="btn btn-danger btn-sm">Отправить заявку механику</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="alert alert-light border mb-4">
+        У вас сейчас нет активных броней или аренд. Выберите самокат в <a href="{% url 'fleet:catalog' %}">каталоге</a>.
+    </div>
+{% endif %}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card sf-card">
+            <div class="card-header bg-white fw-bold">История завершённых и отменённых заказов</div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Самокат</th>
+                            <th>Период</th>
+                            <th>Факт возврата</th>
+                            <th>Просрочка</th>
+                            <th>Итого</th>
+                            <th>Статус</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in past_orders %}
+                        <tr>
+                            <td>#{{ order.id }}</td>
+                            <td><span class="font-monospace fw-semibold">{{ order.scooter.inventory_code }}</span></td>
+                            <td class="small">{{ order.start_date|date:"d.m" }}—{{ order.planned_end_date|date:"d.m.Y" }}</td>
+                            <td class="small">{{ order.actual_end_date|date:"d.m.Y"|default:"—" }}</td>
+                            <td>{% if order.overdue_fee > 0 %}<span class="text-danger">{{ order.overdue_fee }} ₽</span>{% else %}0 ₽{% endif %}</td>
+                            <td class="fw-semibold">{{ order.final_total }} ₽</td>
+                            <td><span class="badge {{ order.status_badge_class }}">{{ order.get_status_display }}</span></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="7" class="text-muted text-center py-3">История заказов пуста.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card sf-card">
+            <div class="card-header bg-white fw-bold">Мои уведомления (SMS / Telegram заглушка)</div>
+            <ul class="list-group list-group-flush small">
+                {% for log in notifications %}
+                    <li class="list-group-item">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="badge bg-secondary">{{ log.get_channel_display }}</span>
+                            <span class="text-muted">{{ log.created_at|date:"d.m.Y H:i" }}</span>
+                        </div>
+                        <div>{{ log.message }}</div>
+                    </li>
+                {% empty %}
+                    <li class="list-group-item text-muted">Уведомлений пока нет.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

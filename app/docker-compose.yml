@@ -1,0 +1,41 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-scootfleet}
+      POSTGRES_USER: ${POSTGRES_USER:-scootfleet}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-scootfleet_dev}
+    ports:
+      - "5432:5432"
+    volumes:
+      - scootfleet_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-scootfleet} -d ${POSTGRES_DB:-scootfleet}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-dev-scootfleet-secret-key-change-in-prod}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-1}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,0.0.0.0}
+      USE_SQLITE: "0"
+      POSTGRES_DB: ${POSTGRES_DB:-scootfleet}
+      POSTGRES_USER: ${POSTGRES_USER:-scootfleet}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-scootfleet_dev}
+      POSTGRES_HOST: ${POSTGRES_HOST:-db}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+
+volumes:
+  scootfleet_pgdata:

@@ -1,0 +1,204 @@
+{% extends "fleet/base.html" %}
+
+{% block title %}ScootFleet — Главная{% endblock %}
+
+{% block content %}
+<section class="sf-hero p-4 p-md-5 mb-4 shadow-sm">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <span class="badge bg-info text-dark mb-2">Курьерский парк электросамокатов</span>
+            <h1 class="display-6 fw-bold mb-3">ScootFleet: надёжный транспорт для доставок без простоев</h1>
+            <p class="lead mb-4 opacity-90">
+                Быстрое бронирование электросамокатов на смену, неделю или месяц, прозрачный учёт выдачи и возврата,
+                автоматический контроль износа и заявок на техобслуживание.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{% url 'fleet:catalog' %}" class="btn btn-light btn-lg fw-semibold">
+                    Перейти в каталог самокатов
+                </a>
+                {% if user.is_authenticated %}
+                    {% if current_user_role == 'courier' %}
+                        <a href="{% url 'fleet:courier' %}" class="btn btn-outline-light btn-lg">Кабинет курьера</a>
+                    {% elif current_user_role == 'dispatcher' %}
+                        <a href="{% url 'fleet:dispatcher' %}" class="btn btn-outline-light btn-lg">Кабинет диспетчера</a>
+                    {% elif current_user_role == 'mechanic' %}
+                        <a href="{% url 'fleet:mechanic' %}" class="btn btn-outline-light btn-lg">Кабинет механика</a>
+                    {% else %}
+                        <a href="{% url 'fleet:analytics' %}" class="btn btn-outline-light btn-lg">Аналитика парка</a>
+                    {% endif %}
+                {% else %}
+                    <a href="{% url 'fleet:login' %}" class="btn btn-outline-light btn-lg">Войти в систему</a>
+                {% endif %}
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="bg-white text-dark rounded-3 p-3 shadow-sm">
+                <h2 class="h6 fw-bold mb-3">Состояние парка в реальном времени</h2>
+                <div class="row g-2 text-center">
+                    <div class="col-6">
+                        <div class="p-2 bg-light rounded">
+                            <div class="sf-kpi-value text-dark">{{ fleet_counts.total }}</div>
+                            <div class="small text-muted">Всего в парке</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-2 bg-success bg-opacity-10 rounded">
+                            <div class="sf-kpi-value text-success">{{ fleet_counts.available }}</div>
+                            <div class="small text-muted">Доступны</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-2 bg-primary bg-opacity-10 rounded">
+                            <div class="sf-kpi-value text-primary">{{ fleet_counts.rented|add:fleet_counts.reserved }}</div>
+                            <div class="small text-muted">Бронь / аренда</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-2 bg-danger bg-opacity-10 rounded">
+                            <div class="sf-kpi-value text-danger">{{ fleet_counts.maintenance }}</div>
+                            <div class="small text-muted">На ТО</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="mb-4">
+    <h2 class="h5 fw-bold mb-3">Быстрый вход по ролям (демо-сценарий защиты)</h2>
+    <div class="row g-3">
+        <div class="col-md-6 col-lg-3">
+            <div class="card sf-card h-100">
+                <div class="card-body d-flex flex-column">
+                    <div class="mb-2"><span class="badge bg-info text-dark">Курьер</span></div>
+                    <h3 class="h6 fw-bold">courier1 (Алексей Соколов)</h3>
+                    <p class="small text-muted flex-grow-1">
+                        Выбор самоката в каталоге, расчёт тарифа и опций, согласие 152-ФЗ, оформление брони и заявка на поломку.
+                    </p>
+                    <form method="post" action="{% url 'fleet:demo_login' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="username" value="courier1">
+                        <button type="submit" class="btn btn-outline-primary btn-sm w-100">Войти как Курьер</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card sf-card h-100">
+                <div class="card-body d-flex flex-column">
+                    <div class="mb-2"><span class="badge bg-primary">Диспетчер</span></div>
+                    <h3 class="h6 fw-bold">dispatcher1 (Мария Волкова)</h3>
+                    <p class="small text-muted flex-grow-1">
+                        Выдача самоката по брони, приёмка возврата с расчётом штрафа за просрочку, перевод на ТО, журнал уведомлений.
+                    </p>
+                    <form method="post" action="{% url 'fleet:demo_login' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="username" value="dispatcher1">
+                        <button type="submit" class="btn btn-outline-primary btn-sm w-100">Войти как Диспетчер</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card sf-card h-100">
+                <div class="card-body d-flex flex-column">
+                    <div class="mb-2"><span class="badge bg-warning text-dark">Механик</span></div>
+                    <h3 class="h6 fw-bold">mechanic1 (Дмитрий Кузнецов)</h3>
+                    <p class="small text-muted flex-grow-1">
+                        Очередь заявок на ремонт и ТО, взятие в работу, сброс межсервисного пробега и возврат самоката в строй.
+                    </p>
+                    <form method="post" action="{% url 'fleet:demo_login' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="username" value="mechanic1">
+                        <button type="submit" class="btn btn-outline-primary btn-sm w-100">Войти как Механик</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card sf-card h-100">
+                <div class="card-body d-flex flex-column">
+                    <div class="mb-2"><span class="badge bg-dark">Администратор</span></div>
+                    <h3 class="h6 fw-bold">admin1 (Ольга Новикова)</h3>
+                    <p class="small text-muted flex-grow-1">
+                        Полный доступ ко всем кабинетам, сводная аналитика загрузки и выручки, панель администрирования Django.
+                    </p>
+                    <form method="post" action="{% url 'fleet:demo_login' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="username" value="admin1">
+                        <button type="submit" class="btn btn-outline-dark btn-sm w-100">Войти как Администратор</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card sf-card h-100">
+            <div class="card-header bg-white fw-bold">Тарифы аренды и доп. опции</div>
+            <div class="card-body">
+                <div class="table-responsive mb-3">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Тариф</th>
+                                <th>Период</th>
+                                <th>Цена</th>
+                                <th>Просрочка/день</th>
+                                <th>Залог</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for tariff in tariffs %}
+                            <tr>
+                                <td class="fw-semibold">{{ tariff.name }}</td>
+                                <td>{{ tariff.duration_days }} дн.</td>
+                                <td>{{ tariff.base_price }} ₽</td>
+                                <td>{{ tariff.overdue_daily_fee }} ₽</td>
+                                <td>{{ tariff.deposit_amount }} ₽</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="5" class="text-muted">Тарифы не настроены.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <h3 class="h6 fw-bold">Дополнительное оборудование:</h3>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for addon in addons %}
+                        <span class="badge bg-light text-dark border p-2">
+                            {{ addon.name }} — <strong>+{{ addon.price }} ₽</strong>
+                        </span>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card sf-card h-100">
+            <div class="card-header bg-white fw-bold">Хабы выдачи и зарядки</div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    {% for hub in hubs %}
+                    <li class="list-group-item px-0 d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="fw-semibold">{{ hub.name }}</div>
+                            <div class="small text-muted">{{ hub.address }}</div>
+                        </div>
+                        <span class="badge bg-success bg-opacity-10 text-success border border-success-subtle">
+                            Доступно {{ hub.available_scooters }} / {{ hub.total_scooters }}
+                        </span>
+                    </li>
+                    {% empty %}
+                    <li class="list-group-item px-0 text-muted">Хабы не найдены.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

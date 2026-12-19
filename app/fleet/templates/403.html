@@ -1,0 +1,27 @@
+{% extends "fleet/base.html" %}
+
+{% block title %}Доступ ограничен (403) — ScootFleet{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-4">
+    <div class="col-lg-7">
+        <div class="card sf-card border-danger">
+            <div class="card-body p-4 text-center">
+                <span class="badge bg-danger mb-2">Ошибка 403</span>
+                <h1 class="h4 mb-3">Недостаточно прав для этого раздела</h1>
+                <p class="text-muted mb-4">
+                    Ваша текущая роль
+                    {% if current_user_role_label %}
+                        (<span class="badge {{ current_user_role_badge }}">{{ current_user_role_label }}</span>)
+                    {% endif %}
+                    не имеет доступа к запрашиваемому кабинету. Переключите демо-роль в верхней панели или войдите под нужным пользователем.
+                </p>
+                <div class="d-flex justify-content-center gap-2 flex-wrap">
+                    <a href="{% url 'fleet:home' %}" class="btn btn-primary">На главную</a>
+                    <a href="{% url 'fleet:catalog' %}" class="btn btn-outline-secondary">Каталог самокатов</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

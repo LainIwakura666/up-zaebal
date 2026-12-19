@@ -1,0 +1,234 @@
+{% extends "fleet/base.html" %}
+
+{% block title %}Кабинет диспетчера — ScootFleet{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Кабинет диспетчера парка</h1>
+        <p class="text-muted mb-0">Контроль выдачи по броням, приёмка возвратов с расчётом просрочки и управление статусом ТО.</p>
+    </div>
+    <a href="{% url 'fleet:telemetry_sim' %}" class="btn btn-outline-primary btn-sm">Симулятор IoT-телеметрии</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card sf-card text-center p-3">
+            <div class="sf-kpi-value text-warning">{{ kpis.reserved }}</div>
+            <div class="small text-muted">Броней к выдаче</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card sf-card text-center p-3">
+            <div class="sf-kpi-value text-primary">{{ kpis.active }}</div>
+            <div class="small text-muted">Активных аренд</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card sf-card text-center p-3 border-danger-subtle">
+            <div class="sf-kpi-value text-danger">{{ kpis.overdue }}</div>
+            <div class="small text-muted">Просрочено возвратов</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card sf-card text-center p-3">
+            <div class="sf-kpi-value text-secondary">{{ kpis.maintenance }}</div>
+            <div class="small text-muted">Самокатов на ТО</div>
+        </div>
+    </div>
+</div>
+
+<div class="card sf-card mb-4">
+    <div class="card-header bg-white fw-bold">Очередь выдачи и активные аренды</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Заказ</th>
+                    <th>Курьер</th>
+                    <th>Самокат и хаб</th>
+                    <th>Срок аренды</th>
+                    <th>Оплата</th>
+                    <th>Статус</th>
+                    <th style="min-width: 310px;">Действия диспетчера</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in open_orders %}
+                <tr class="{% if order.is_overdue %}table-danger{% endif %}">
+                    <td>
+                        <strong>#{{ order.id }}</strong>
+                        <div class="small text-muted">{{ order.tariff.name }}</div>
+                    </td>
+                    <td>
+                        <div class="fw-semibold">{{ order.courier.get_full_name|default:order.courier.username }}</div>
+                        <div class="small text-muted">{{ order.courier.username }}</div>
+                    </td>
+                    <td>
+                        <span class="badge bg-dark font-monospace">{{ order.scooter.inventory_code }}</span>
+                        <div class="small">{{ order.scooter.model_name }}</div>
+                        <div class="small text-muted">{{ order.scooter.hub.name }} · АКБ {{ order.scooter.battery_pct }}%</div>
+                    </td>
+                    <td class="small">
+                        <div>С {{ order.start_date|date:"d.m.Y" }}</div>
+                        <div>По <strong>{{ order.planned_end_date|date:"d.m.Y" }}</strong></div>
+                        {% if order.is_overdue %}
+                            <span class="badge bg-danger mt-1">Просрочка {{ order.overdue_days }} дн.</span>
+                        {% endif %}
+                    </td>
+                    <td class="small">
+                        <div class="fw-semibold">{{ order.final_total }} ₽</div>
+                        <span class="badge bg-success bg-opacity-10 text-success border border-success-subtle">
+                            {{ order.get_payment_mock_status_display }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge {{ order.status_badge_class }}">{{ order.get_status_display }}</span>
+                    </td>
+                    <td>
+                        {% if order.status == 'reserved' %}
+                            <form method="post" action="{% url 'fleet:dispatcher_issue_order' order.id %}" class="m-0">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-primary btn-sm">Выдать самокат</button>
+                            </form>
+                        {% elif order.status == 'active' %}
+                            <form method="post" action="{% url 'fleet:dispatcher_return_order' order.id %}" class="border rounded p-2 bg-light">
+                                {% csrf_token %}
+                                <div class="row g-2 align-items-center">
+                                    <div class="col-6">
+                                        <label class="form-label small mb-0">Дата возврата</label>
+                                        <input type="date" name="actual_end_date" value="{{ today_iso }}" class="form-control form-control-sm">
+                                    </div>
+                                    <div class="col-3">
+                                        <label class="form-label small mb-0">Пробег+</label>
+                                        <input type="number" name="trip_km" value="0" min="0" class="form-control form-control-sm">
+                                    </div>
+                                    <div class="col-3">
+                                        <label class="form-label small mb-0">АКБ %</label>
+                                        <input type="number" name="battery_pct" min="0" max="100" placeholder="{{ order.scooter.battery_pct }}" class="form-control form-control-sm">
+                                    </div>
+                                    <div class="col-12 d-flex justify-content-between align-items-center mt-2">
+                                        <label class="form-check-label small">
+                                            <input type="checkbox" name="send_to_maintenance" class="form-check-input me-1">
+                                            На ТО
+                                        </label>
+                                        <button type="submit" class="btn btn-success btn-sm">Принять возврат</button>
+                                    </div>
+                                </div>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">Нет активных броней или аренд.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card sf-card h-100">
+            <div class="card-header bg-white fw-bold">Свободные самокаты (оперативный перевод на ТО)</div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Код</th>
+                            <th>Модель / Хаб</th>
+                            <th>АКБ / ТО</th>
+                            <th>Действие</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for scooter in available_scooters %}
+                        <tr>
+                            <td><span class="badge bg-dark font-monospace">{{ scooter.inventory_code }}</span></td>
+                            <td class="small">
+                                <div>{{ scooter.model_name }}</div>
+                                <div class="text-muted">{{ scooter.hub.name }}</div>
+                            </td>
+                            <td class="small">
+                                <div>АКБ: {{ scooter.battery_pct }}%</div>
+                                <div class="text-muted">{{ scooter.km_since_service }}/{{ scooter.service_interval_km }} км</div>
+                            </td>
+                            <td>
+                                <form method="post" action="{% url 'fleet:dispatcher_send_maintenance' scooter.id %}" class="d-flex gap-1 m-0">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="issue_type" value="scheduled_to">
+                                    <input type="text" name="description" class="form-control form-control-sm" placeholder="Причина ТО" value="Плановый осмотр диспетчера">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm text-nowrap">На ТО</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-muted text-center py-3">Нет свободных самокатов.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card sf-card h-100">
+            <div class="card-header bg-white fw-bold">Журнал уведомлений (SMS / Telegram заглушка)</div>
+            <ul class="list-group list-group-flush small" style="max-height: 360px; overflow-y: auto;">
+                {% for log in notifications %}
+                    <li class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <div>
+                                <span class="badge bg-secondary">{{ log.get_channel_display }}</span>
+                                <strong class="ms-1">{{ log.recipient.username }}</strong>
+                            </div>
+                            <span class="text-muted">{{ log.created_at|date:"d.m.Y H:i" }}</span>
+                        </div>
+                        <div>{{ log.message }}</div>
+                    </li>
+                {% empty %}
+                    <li class="list-group-item text-muted">Журнал пуст.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+
+<div class="card sf-card">
+    <div class="card-header bg-white fw-bold">Последние завершённые возвраты</div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Курьер</th>
+                    <th>Самокат</th>
+                    <th>План</th>
+                    <th>Факт</th>
+                    <th>Просрочка</th>
+                    <th>Итого</th>
+                    <th>Статус</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in recent_orders %}
+                <tr>
+                    <td>#{{ order.id }}</td>
+                    <td>{{ order.courier.username }}</td>
+                    <td><span class="font-monospace">{{ order.scooter.inventory_code }}</span></td>
+                    <td class="small">{{ order.planned_end_date|date:"d.m.Y" }}</td>
+                    <td class="small">{{ order.actual_end_date|date:"d.m.Y"|default:"—" }}</td>
+                    <td>{% if order.overdue_fee > 0 %}<span class="text-danger fw-semibold">{{ order.overdue_fee }} ₽</span>{% else %}0 ₽{% endif %}</td>
+                    <td class="fw-semibold">{{ order.final_total }} ₽</td>
+                    <td><span class="badge {{ order.status_badge_class }}">{{ order.get_status_display }}</span></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="text-muted text-center py-3">Нет завершённых заказов.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
