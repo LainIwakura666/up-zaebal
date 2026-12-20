@@ -1,17 +1,17 @@
 # Регламент настройки рабочего окружения — «ScootFleet»
 
-**Фаза:** Фаза 4 (Нулевой спринт) | **Ответственный:** Пётр Смирнов [TODO: ФИО 5]  
+**Фаза:** Фаза 4 (Нулевой спринт) | **Ответственный:** Ярослав Янышев  
 **Репозиторий:** `https://github.com/LainIwakura666/up-zaebal` *(временное имя до финального переименования)*
 
 ## 1. Участники и доступы к инфраструктуре
 
 | Роль-ID | Участник (заглушка) | Зона ответственности | GitHub аккаунт | Права в репо и трекере |
 | :--- | :--- | :--- | :--- | :--- |
-| PM | Василий Пупкин [TODO: ФИО 1] | Руководитель проекта / Бизнес-аналитик | @vasya-pupkin [TODO] | Admin / Maintainer |
-| BE | Иван Петров [TODO: ФИО 2] | Backend-разработчик (Python / Django / PostgreSQL) | @ivan-petrov [TODO] | Admin / Maintainer |
-| FE | Джон Доу [TODO: ФИО 3] | Frontend / UX-UI разработчик | @john-doe [TODO] | Admin / Maintainer |
-| QA | Анна Сидорова [TODO: ФИО 4] | QA-инженер / Специалист по документации | @anna-sidorova [TODO] | Admin / Maintainer |
-| OPS | Пётр Смирнов [TODO: ФИО 5] | DevOps / Данные / Представитель заказчика (прокси) | @petr-smirnov [TODO] | Admin / Maintainer |
+| PM | Леонид Будюкин | Руководитель проекта / Бизнес-аналитик | @StanceInfaim | Admin / Maintainer |
+| BE | Илья Мартьянов | Backend-разработчик (Python / Django / PostgreSQL) | @s-windevil | Admin / Maintainer |
+| FE | Артем Дмитриев | Frontend / UX-UI разработчик | @hxnzy | Admin / Maintainer |
+| QA | Ярослав Янышев | QA-инженер / Специалист по документации | @LainIwakura666 | Admin / Maintainer |
+| OPS | Ярослав Янышев | DevOps / Данные / Представитель заказчика (прокси) | @LainIwakura666 | Admin / Maintainer |
 
 ## 2. Локальный стенд (Docker Compose + PostgreSQL 16 + Django)
 

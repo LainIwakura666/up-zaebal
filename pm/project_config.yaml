@@ -16,32 +16,32 @@ project:
 
 team:
   - id: "PM"
-    name: "Василий Пупкин [TODO: ФИО 1]"
-    github: "@vasya-pupkin [TODO]"
+    name: "Леонид Будюкин"
+    github: "@StanceInfaim"
     role: "Руководитель проекта / Бизнес-аналитик"
     rate_per_hour: 1000
     hours_per_week: 20.0
   - id: "BE"
-    name: "Иван Петров [TODO: ФИО 2]"
-    github: "@ivan-petrov [TODO]"
+    name: "Илья Мартьянов"
+    github: "@s-windevil"
     role: "Backend-разработчик (Python / Django / PostgreSQL)"
     rate_per_hour: 900
     hours_per_week: 20.0
   - id: "FE"
-    name: "Джон Доу [TODO: ФИО 3]"
-    github: "@john-doe [TODO]"
+    name: "Артем Дмитриев"
+    github: "@hxnzy"
     role: "Frontend / UX-UI разработчик"
     rate_per_hour: 800
     hours_per_week: 20.0
   - id: "QA"
-    name: "Анна Сидорова [TODO: ФИО 4]"
-    github: "@anna-sidorova [TODO]"
+    name: "Ярослав Янышев"
+    github: "@LainIwakura666"
     role: "QA-инженер / Специалист по документации"
     rate_per_hour: 700
     hours_per_week: 20.0
   - id: "OPS"
-    name: "Пётр Смирнов [TODO: ФИО 5]"
-    github: "@petr-smirnov [TODO]"
+    name: "Ярослав Янышев"
+    github: "@LainIwakura666"
     role: "DevOps / Данные / Представитель заказчика (прокси)"
     rate_per_hour: 750
     hours_per_week: 20.0
@@ -140,8 +140,7 @@ wbs_branches:
       - id: "6.2"
         title: "Демонстрация и сдача"
 
-# 25 листовых пакетов ИСР (3 уровня: Ветвь -> Группа -> Пакет)
-# Оценки (o_days, m_days, p_days) заданы в рабочих днях при 4.0 ч/день на 1 ответственного исполнителя.
+
 work_packages:
   - id: "1.1.1"
     group: "1.1"
